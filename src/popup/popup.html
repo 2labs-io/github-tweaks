@@ -18,7 +18,7 @@
     </main>
 
     <footer class="footer">
-      Hold <kbd>⌘</kbd>/<kbd>Ctrl</kbd> while clicking an image to open it in a new tab.
+      Image lightbox: hold <kbd>⌘</kbd>/<kbd>Ctrl</kbd> while clicking an image to open it in a new tab.
     </footer>
 
     <template id="tweak-row">
@@ -31,7 +31,15 @@
           <span class="toggle-status" aria-hidden="true"></span>
           <span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span>
         </button>
+        <div class="tweak-options"></div>
       </li>
+    </template>
+
+    <template id="tweak-option">
+      <div class="option">
+        <span class="option-name"></span>
+        <div class="segmented" role="radiogroup"></div>
+      </div>
     </template>
 
     <script src="../shared/tweaks.js"></script>

@@ -37,7 +37,7 @@
   function isViewable(img) {
     if (!(img instanceof HTMLImageElement)) return false;
     if (!img.closest(".markdown-body")) return false;
-    if (img.closest("[contenteditable], .ght-lightbox")) return false;
+    if (img.closest("[contenteditable], .ght-lightbox, .ght-mermaid")) return false;
     if (img.classList.contains("emoji") || img.matches(".avatar, [data-hovercard-type]")) return false;
     const anchor = img.closest("a[href]");
     return !anchor || linkPointsToImage(anchor, img);
