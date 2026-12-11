@@ -1,0 +1,321 @@
+/*
+ * Mermaid renderer
+ * Uses Primer CSS variables with fallbacks so it follows every GitHub theme.
+ */
+
+/* Once our drawing is ready, it stands in for GitHub's frame and its buttons. */
+html.ght-mermaid-enabled section[data-ght-mermaid="ready"] > :not(.ght-mermaid, .ght-mm-placeholder) {
+  display: none !important;
+}
+
+html:not(.ght-mermaid-enabled) .ght-mermaid,
+html:not(.ght-mermaid-enabled) .ght-mm-placeholder {
+  display: none;
+}
+
+/* Where Mermaid draws: laid out so it can measure text, but never seen. */
+.ght-mermaid-frame {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  width: 800px;
+  height: 600px;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ght-mermaid {
+  --ght-surface: var(--overlay-bgColor, var(--bgColor-default, #ffffff));
+  --ght-fg: var(--fgColor-default, #1f2328);
+  --ght-muted: var(--fgColor-muted, #59636e);
+  --ght-border: var(--borderColor-default, #d1d9e0);
+  --ght-hover: var(--control-transparent-bgColor-hover, #818b981a);
+  --ght-active: var(--control-transparent-bgColor-active, #818b9826);
+  --ght-focus: var(--focus-outlineColor, #0969da);
+  --ght-success: var(--fgColor-success, #1a7f37);
+
+  /* Set from the drawing's own palette, which can differ from the page's. */
+  --ght-mm-canvas: var(--bgColor-default, #ffffff);
+  --ght-mm-canvas-border: var(--borderColor-default, #d1d9e0);
+
+  position: relative;
+  margin: 0;
+  /* The taller top keeps the toolbar clear of the drawing. */
+  padding: 44px 20px 24px;
+  color: var(--ght-fg);
+  background: var(--ght-mm-canvas);
+  border: 1px solid var(--ght-mm-canvas-border);
+  border-radius: var(--borderRadius-medium, 6px);
+  font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+}
+
+/* What kind of diagram this is, in the strip the toolbar also uses. */
+.ght-mm-kind {
+  position: absolute;
+  top: 13px;
+  left: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ght-muted);
+  user-select: none;
+}
+
+.ght-mermaid.is-full .ght-mm-kind {
+  top: 19px;
+  left: 24px;
+}
+
+.ght-mm-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 40px;
+  touch-action: pan-y;
+}
+
+.ght-mermaid.is-pannable .ght-mm-stage {
+  cursor: grab;
+}
+
+.ght-mermaid.is-dragging .ght-mm-stage {
+  cursor: grabbing;
+}
+
+/* Beat .markdown-body img, which caps width and sets a background. */
+.ght-mermaid .ght-mm-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  margin: 0;
+  background: transparent;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Soft edges hint that a wide diagram continues past the column. */
+.ght-mm-stage::before,
+.ght-mm-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 48px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+/* A slim position bar under a drawing that is wider than the column. */
+.ght-mm-pan {
+  position: relative;
+  display: none;
+  height: 4px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ght-muted) 14%, transparent);
+  border-radius: 2px;
+}
+
+.ght-mermaid.is-wide:not(.is-full) .ght-mm-pan {
+  display: block;
+}
+
+.ght-mm-pan-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--ght-muted) 60%, transparent);
+  border-radius: 2px;
+}
+
+.ght-mm-stage::before {
+  left: 0;
+  background: linear-gradient(to right, var(--ght-mm-canvas) 3px, transparent);
+}
+
+.ght-mm-stage::after {
+  right: 0;
+  background: linear-gradient(to left, var(--ght-mm-canvas) 3px, transparent);
+}
+
+.ght-mermaid.has-more-left .ght-mm-stage::before,
+.ght-mermaid.has-more-right .ght-mm-stage::after {
+  opacity: 1;
+}
+
+/* Toolbar: Primer-style invisible icon buttons, set into the header strip. */
+.ght-mm-toolbar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.ght-mermaid:hover .ght-mm-toolbar,
+.ght-mermaid:focus-within .ght-mm-toolbar,
+.ght-mermaid.is-full .ght-mm-toolbar {
+  opacity: 1;
+}
+
+.ght-mermaid.is-dragging .ght-mm-toolbar {
+  pointer-events: none;
+}
+
+.ght-mm-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--ght-border);
+}
+
+.ght-mm-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ght-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 80ms ease,
+    color 80ms ease;
+}
+
+.ght-mm-btn:hover {
+  color: var(--ght-fg);
+  background: var(--ght-hover);
+}
+
+.ght-mm-btn:active {
+  background: var(--ght-active);
+}
+
+.ght-mm-btn:focus-visible {
+  outline: 2px solid var(--ght-focus);
+  outline-offset: -2px;
+}
+
+.ght-mm-btn .octicon {
+  display: block;
+  flex: none;
+}
+
+.ght-mm-btn.is-success {
+  color: var(--ght-success);
+}
+
+.ght-mm-zoom {
+  min-width: 46px;
+}
+
+/* Tooltips styled like Primer's. */
+.ght-mm-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--tooltip-fgColor, #ffffff);
+  background: var(--tooltip-bgColor, #25292e);
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  z-index: 3;
+}
+
+.ght-mm-btn[data-tip]:hover::after,
+.ght-mm-btn[data-tip]:focus-visible::after {
+  opacity: 1;
+  transition-delay: 400ms;
+}
+
+/* Full screen */
+.ght-mermaid-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--fgColor-default, #1f2328);
+  background: var(--ght-mm-canvas, var(--bgColor-default, #ffffff));
+  border: 0;
+}
+
+.ght-mermaid-dialog::backdrop {
+  background: var(--ght-mm-canvas, var(--bgColor-default, #ffffff));
+}
+
+.ght-mermaid.is-full,
+.ght-mermaid.is-full .ght-mm-stage {
+  width: 100%;
+  height: 100%;
+}
+
+.ght-mermaid.is-full {
+  box-sizing: border-box;
+  /* Matching top and bottom bands keep the drawing centered on screen. */
+  padding: 56px 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.ght-mermaid.is-full .ght-mm-stage {
+  touch-action: none;
+}
+
+.ght-mermaid.is-full .ght-mm-stage::before,
+.ght-mermaid.is-full .ght-mm-stage::after {
+  display: none;
+}
+
+/* In full screen the drawing sits below a band kept for the toolbar (the top padding above). */
+
+.ght-mermaid.is-full .ght-mm-toolbar {
+  top: 14px;
+  right: 16px;
+}
+
+/* The page behind can't scroll, which also takes its scrollbar away. */
+html.ght-mermaid-full-open {
+  overflow: hidden !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ght-mm-toolbar,
+  .ght-mm-btn,
+  .ght-mm-btn[data-tip]::after,
+  .ght-mm-stage::before,
+  .ght-mm-stage::after {
+    transition: none;
+  }
+}

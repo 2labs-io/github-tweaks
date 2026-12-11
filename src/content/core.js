@@ -24,6 +24,7 @@
   globalThis.GitHubTweaks = {
     ready,
     isEnabled: (id) => settings[id] !== false,
+    get: (id) => settings[id] ?? globalThis.GITHUB_TWEAKS_DEFAULTS[id],
     onChange(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

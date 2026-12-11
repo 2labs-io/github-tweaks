@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "GitHub Tweaks",
   "short_name": "GH Tweaks",
-  "version": "0.1.0",
-  "description": "Small quality-of-life tweaks for GitHub that feel native. Starts with an in-page image lightbox for issues and pull requests.",
+  "version": "0.2.0",
+  "description": "Small quality-of-life tweaks for GitHub that feel native. Includes an in-page image lightbox and a better Mermaid diagram renderer.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -22,6 +22,12 @@
     "service_worker": "src/background/service-worker.js"
   },
   "permissions": ["storage", "downloads"],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/tweaks/mermaid-renderer/render.html"],
+      "matches": ["https://github.com/*"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["https://github.com/*"],
@@ -29,9 +35,13 @@
         "src/shared/tweaks.js",
         "src/content/core.js",
         "src/content/octicons.js",
-        "src/tweaks/image-lightbox/image-lightbox.js"
+        "src/tweaks/image-lightbox/image-lightbox.js",
+        "src/tweaks/mermaid-renderer/mermaid-renderer.js"
       ],
-      "css": ["src/tweaks/image-lightbox/image-lightbox.css"],
+      "css": [
+        "src/tweaks/image-lightbox/image-lightbox.css",
+        "src/tweaks/mermaid-renderer/mermaid-renderer.css"
+      ],
       "run_at": "document_idle"
     }
   ]
